@@ -6,71 +6,6 @@ using Output = std::int32_t;
 
 // Templated cannonShared<T> kernel goes here
 
-void cannonCudaShared(
-    const InputType* A,
-    const InputType* B,
-    OutputType* C,
-    int N,
-    int tileSize)
-{
-    // Device pointers
-    InputType* d_A;
-    InputType* d_B;
-    OutputType* d_C;
-
-    // Calculate memory requirements
-    size_t elements = static_cast<size_t>(N) * N;
-
-    size_t inputBytes = elements * sizeof(InputType);
-    size_t outputBytes = elements * sizeof(OutputType);
-
-    // Allocate GPU memory
-    cudaMalloc(&d_A, inputBytes);
-    cudaMalloc(&d_B, inputBytes);
-    cudaMalloc(&d_C, outputBytes);
-
-    // Transfer matrices to GPU
-    cudaMemcpy(d_A, A, inputBytes, cudaMemcpyHostToDevice);
-    cudaMemcpy(d_B, B, inputBytes, cudaMemcpyHostToDevice);
-
-    // Configure CUDA grid
-    int q = (N + tileSize - 1) / tileSize;
-
-    dim3 threads(tileSize, tileSize);
-    dim3 blocks(q, q);
-
-    // Launch appropriate kernel
-    switch (tileSize)
-    {
-        case 8:
-            cannonShared<8><<<blocks, threads>>>(
-                d_A, d_B, d_C, N);
-            break;
-
-        case 16:
-            cannonShared<16><<<blocks, threads>>>(
-                d_A, d_B, d_C, N);
-            break;
-
-        case 32:
-            cannonShared<32><<<blocks, threads>>>(
-                d_A, d_B, d_C, N);
-            break;
-    }
-
-    // Wait for GPU execution
-    cudaDeviceSynchronize();
-
-    // Transfer result back to CPU
-    cudaMemcpy(C, d_C, outputBytes, cudaMemcpyDeviceToHost);
-
-    // Release GPU memory
-    cudaFree(d_A);
-    cudaFree(d_B);
-    cudaFree(d_C);
-}
-
-
 template<int T>
 __global__ void cannonShared(
     const Input* A,
@@ -143,3 +78,68 @@ __global__ void cannonShared(
         C[std::size_t(row) * n + col] = sum;
     }
 }
+
+void cannonCudaShared(
+    const InputType* A,
+    const InputType* B,
+    OutputType* C,
+    int N,
+    int tileSize)
+{
+    // Device pointers
+    InputType* d_A;
+    InputType* d_B;
+    OutputType* d_C;
+
+    // Calculate memory requirements
+    size_t elements = static_cast<size_t>(N) * N;
+
+    size_t inputBytes = elements * sizeof(InputType);
+    size_t outputBytes = elements * sizeof(OutputType);
+
+    // Allocate GPU memory
+    cudaMalloc(&d_A, inputBytes);
+    cudaMalloc(&d_B, inputBytes);
+    cudaMalloc(&d_C, outputBytes);
+
+    // Transfer matrices to GPU
+    cudaMemcpy(d_A, A, inputBytes, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_B, B, inputBytes, cudaMemcpyHostToDevice);
+
+    // Configure CUDA grid
+    int q = (N + tileSize - 1) / tileSize;
+
+    dim3 threads(tileSize, tileSize);
+    dim3 blocks(q, q);
+
+    // Launch appropriate kernel
+    switch (tileSize)
+    {
+        case 8:
+            cannonShared<8><<<blocks, threads>>>(
+                d_A, d_B, d_C, N);
+            break;
+
+        case 16:
+            cannonShared<16><<<blocks, threads>>>(
+                d_A, d_B, d_C, N);
+            break;
+
+        case 32:
+            cannonShared<32><<<blocks, threads>>>(
+                d_A, d_B, d_C, N);
+            break;
+    }
+
+    // Wait for GPU execution
+    cudaDeviceSynchronize();
+
+    // Transfer result back to CPU
+    cudaMemcpy(C, d_C, outputBytes, cudaMemcpyDeviceToHost);
+
+    // Release GPU memory
+    cudaFree(d_A);
+    cudaFree(d_B);
+    cudaFree(d_C);
+}
+
