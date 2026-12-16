@@ -32,6 +32,7 @@ int main(int argc, char* argv[])
     InputMatrix B;
 
     OutputMatrix C(static_cast<size_t>(N) * N, 0);
+    OutputMatrix C_global(static_cast<size_t>(N) * N, 0);
 
     // Generate input matrices
     generateMatrices(A, B, N);
@@ -47,8 +48,22 @@ int main(int argc, char* argv[])
         tileSize
     );
 
+    // Logical shifting with global memory
+    cannonCudaGlobal(
+        A.data(),
+        B.data(),
+        C_global.data(),
+        N,
+        tileSize
+    );
+
     std::cout << "Multiplication complete.\n";
     std::cout << "C[0][0] = " << C[0] << '\n';
+    std::cout << "C_global[0][0] = " << C_global[0] << '\n';
+    if (C[0] == C_global[0])
+        std::cout << "Results match.\n";
+    else
+        std::cout << "Results do not match.\n";
 
     return 0;
 }
