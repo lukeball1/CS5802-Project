@@ -19,8 +19,13 @@ void print_matrix(const char *name, vector<int> M, int n)
   }
 }
 
-int main() {
-  int N = 3;
+int main(int argc, char **argv) {
+  if (argc != 2) {
+    printf("Usage: %s <N>\n", argv[0]);
+    return 1;
+  }
+  
+  int N = stoi(argv[1]);
   vector<int> A = initialize_vector(N, false, true);
   vector<int> B = initialize_vector(N, false, true);
   vector<int> C = initialize_vector(N, true);
@@ -35,10 +40,10 @@ int main() {
     for (int i = 0; i < N*N; i++) {
       threads[i] = thread(matrix_element, &A[i], &B[i], &C[i]);
     }
-    shiftValues(A, B, N);
     for (int i = 0; i < N*N; i++) {
       threads[i].join();
     }
+    shiftValues(A, B, N);
   }
 
   print_matrix("C", C, N);

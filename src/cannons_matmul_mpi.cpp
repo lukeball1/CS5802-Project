@@ -1,5 +1,8 @@
 #include <mpi.h>
+#include <iostream>
 #include <stdio.h>
+#include <cmath>
+#include <cstdlib>
 #include <vector>
 #include <random>
 #include "init_matrices.h"
@@ -38,6 +41,24 @@ void print_matrix(const char *name, vector<int> &M, int n)
 
 int main(int argc, char **argv)
 {
+  if (argc != 2) {
+    printf("Usage: %s <N>\n", argv[0]);
+    return 1;
+  }
+
+  int N = stoi(argv[1]); // matrix_size
+  if (N <= 0) {
+    printf("Matrix size must be positive\n");
+    return 1;
+  }
+  
+  // simulate matrices provided to the program in linear vector form 
+  std::vector<int> A, B, C;
+  A = initialize_vector(N, false, true);
+  B = initialize_vector(N, false, true);
+  C = initialize_vector(N, true);
+
+  // MPI setup
   int rank;
   int p;
 
@@ -46,7 +67,16 @@ int main(int argc, char **argv)
   MPI_Comm_size(MPI_COMM_WORLD, &p);
 
   int n = (int)lround(sqrt((double)p));
-  if (n * n != p); // error
+  if (n * n != p) {
+    if (rank == 0)
+      printf("Processor count must be a perfect square\n");
+    MPI_Abort(MPI_COMM_WORLD, 1);
+  }
+  if (N % n != 0) {
+    if (rank == 0)
+      printf("Matrix size must be evenly divisible by the grid dimension %d\n", n);
+    MPI_Abort(MPI_COMM_WORLD, 1);
+  }
 
   /* 1. n x n grid with wraparound. */
   MPI_Comm grid;
@@ -55,54 +85,59 @@ int main(int argc, char **argv)
   MPI_Cart_coords(grid, rank, 2, coords);
   int row = coords[0], col = coords[1];
 
-  /* 2. Rank 0 creates A and B; process (i,j) receives A[i][j] and B[i][j]. */
-  std::vector<int> A, B, C;
+  int dispersal = N / n;
+  int perProc = dispersal * dispersal;
+
+  vector<int> a(perProc), b(perProc), c(perProc, 0);
+
+  vector<int> A_blocks(perProc * p), B_blocks(perProc * p);
   if (rank == 0) {
-    A = initialize_vector(n);
-    B = initialize_vector(n);
-    C = initialize_vector(n, true);
-    // srand(1);
-    for (int i = 0; i < p; i++) {
-      A[i] = i+1;
-      B[i] = i+1;
-    }
+    reorder(A, A_blocks, N, n, 1);
+    reorder(B, B_blocks, N, n, 1);
   }
-  
-  int a, b, c = 0;
-  MPI_Scatter(A.data(), 1, MPI_INT, &a, 1, MPI_INT, 0, grid);
-  MPI_Scatter(B.data(), 1, MPI_INT, &b, 1, MPI_INT, 0, grid);
+
+  MPI_Scatter(A_blocks.data(), perProc, MPI_INT, a.data(), perProc, MPI_INT, 0, grid);
+  MPI_Scatter(B_blocks.data(), perProc, MPI_INT, b.data(), perProc, MPI_INT, 0, grid);
 
   /* 3. shift row i of A left by i, column j of B up by j. */
   int src, dst;
   MPI_Cart_shift(grid, 1, -row, &src, &dst);
-  MPI_Sendrecv_replace(&a, 1, MPI_INT, dst, 0, src, 0, grid, MPI_STATUS_IGNORE);
+  MPI_Sendrecv_replace(a.data(), perProc, MPI_INT,
+                       dst, 0, src, 0, grid, MPI_STATUS_IGNORE);
   MPI_Cart_shift(grid, 0, -col, &src, &dst);
-  MPI_Sendrecv_replace(&b, 1, MPI_INT, dst, 0, src, 0, grid, MPI_STATUS_IGNORE);
+  MPI_Sendrecv_replace(b.data(), perProc, MPI_INT,
+                       dst, 0, src, 0, grid, MPI_STATUS_IGNORE);
 
   /* 4. multiply-add, then pass a left and b up, repeat n times */
   int left, right, up, down;
   MPI_Cart_shift(grid, 1, -1, &right, &left);
   MPI_Cart_shift(grid, 0, -1, &down, &up);
+
   for (int step = 0; step < n; step++) {
-    c += a * b;
-    MPI_Sendrecv_replace(&a, 1, MPI_INT, left, 0, right, 0, grid, MPI_STATUS_IGNORE);
-    MPI_Sendrecv_replace(&b, 1, MPI_INT, up, 0, down, 0, grid, MPI_STATUS_IGNORE);
+    multiply_add(a, b, c, dispersal);
+
+    MPI_Sendrecv_replace(a.data(), perProc, MPI_INT, left, 0, right, 0, grid, MPI_STATUS_IGNORE);
+    MPI_Sendrecv_replace(b.data(), perProc, MPI_INT, up, 0, down, 0, grid, MPI_STATUS_IGNORE);
   }
   
   /* 5. Gather C on rank 0, print it and verify it. */
-  MPI_Gather(&c, 1, MPI_INT, C.data(), 1, MPI_INT, 0, grid);
+  vector<int> C_blocks(perProc * p);
+  MPI_Gather(c.data(), perProc, MPI_INT,
+             C_blocks.data(), perProc, MPI_INT, 0, grid);
+  if (rank == 0)
+    reorder(C, C_blocks, N, n, 0);
   if (rank == 0) {
     int errors = 0;
-    for (int i = 0; i < n; i++)
-      for (int j = 0; j < n; j++) {
+    for (int i = 0; i < N; i++)
+      for (int j = 0; j < N; j++) {
         int sum = 0;
-        for (int k = 0; k < n; k++) sum += A[i * n + k] * B[k * n + j];
-        if (sum != C[i * n + j]) errors++;
+        for (int k = 0; k < N; k++) sum += A[i * N + k] * B[k * N + j];
+        if (sum != C[i * N + j]) errors++;
       }
-    if (n <= 8) {
-      print_matrix("A", A, n);
-      print_matrix("B", B, n);
-      print_matrix("C", C, n);
+    if (N <= 8) {
+      print_matrix("A", A, N);
+      print_matrix("B", B, N);
+      print_matrix("C", C, N);
     }
     printf("n=%d: %s\n", n, errors ? "WRONG result" : "result verified");
     // free(A); free(B); free(C);
@@ -110,6 +145,8 @@ int main(int argc, char **argv)
 
   MPI_Barrier(grid);
   MPI_Comm_free(&grid);
+
+  MPI_Finalize();
 
   /*
   // PE(i , j)
@@ -130,12 +167,6 @@ int main(int argc, char **argv)
     b := b';
   }
   */
-  
-
-  //gethostname(hostname,255);
-  // printf("Hello world! I am process number: %d on host %s total %d \n", rank, hostname, numProcesses);
-
-  MPI_Finalize();
   
   return 0;
 }
