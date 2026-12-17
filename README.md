@@ -18,9 +18,9 @@ Compile: `mpicxx -Iinclude src/cannons_matmul_mpi.cpp src/init_matrices.cpp src/
 Execute: `mpirun -np <processor count> exec/mpi`
 
 ### CUDA Global
-Compile: `nvcc -O3 -std=c++17     -Iinclude     src/main.cpp     src/matrix.cpp     src/cannon_global.cu     -o cannon_global`
-Execute: `./cannon_global`
+Compile: `nvcc -O3 -std=c++17     -Iinclude     src/main.cpp     src/matrix.cpp     src/cannon_global.cu     -o exec/annon_global`
+Execute: `./exec/cannon_global`
 
 ### CUDA Shared
-Compile: `nvcc -O3 -std=c++17     -Iinclude     src/main.cpp     src/matrix.cpp     src/cannon_shared.cu     -o cannon_shared`
-Execute: `./cannon_shared`
+Compile: `nvcc -O3 -std=c++17     -Iinclude     src/main.cpp     src/matrix.cpp     src/cannon_shared.cu     -o exec/cannon_shared`
+Execute: `./exec/cannon_shared`
