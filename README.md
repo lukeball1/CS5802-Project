@@ -16,3 +16,11 @@ Execute: `./exec/thr`
 
 Compile: `mpicxx -Iinclude src/cannons_matmul_mpi.cpp src/init_matrices.cpp src/cannons_matmul_shift.cpp -o exec/mpi`
 Execute: `mpirun -np <processor count> exec/mpi`
+
+### CUDA Global
+Compile: `nvcc -O3 -std=c++17     -Iinclude     src/main.cpp     src/matrix.cpp     src/cannon_global.cu     -o cannon_global`
+Execute: `./cannon_global`
+
+### CUDA Shared
+Compile: `nvcc -O3 -std=c++17     -Iinclude     src/main.cpp     src/matrix.cpp     src/cannon_shared.cu     -o cannon_shared`
+Execute: `./cannon_shared`
