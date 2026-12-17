@@ -7,7 +7,7 @@ if command -v nvcc >/dev/null 2>&1; then
 fi
 
 # benchmarks 
-for matrixSize in {64,256,1024,4096}; do
+for matrixSize in {64,256,1024,4096,16384}; do
   echo "MATRIX SIZE: $matrixSize"
   echo "Sequential: "
   time ./exec/seq $matrixSize 
@@ -15,8 +15,8 @@ for matrixSize in {64,256,1024,4096}; do
   if (( $matrixSize / 3 == 0 )); then 
     procCount=9
   fi 
-  echo "\nMultithreading: "
-  time ./exec/thr $matrixSize 64
+  # echo "\nMultithreading: "
+  # time ./exec/thr $matrixSize 64
   echo "\nMPI ($procCount processors): "
   time mpirun -np $procCount exec/mpi $matrixSize
 

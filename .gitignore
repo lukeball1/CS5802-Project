@@ -1,2 +1,4 @@
 exec/*
 .DS_Store
+benchmark_results.json 
+benchmark_results.csv 
