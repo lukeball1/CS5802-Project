@@ -23,5 +23,5 @@ for matrixSize in {64,256,1024,4096}; do
   if command -v nvcc >/dev/null 2>&1; then
     ./exec/cannon $matrixSize $procCount 
   fi
-  echo "\n"
+  echo "---\n"
 done
