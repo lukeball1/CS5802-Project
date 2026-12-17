@@ -9,7 +9,7 @@ Execute: `./exec/seq <matrix_size>`
 
 ### Multithreading
 
-Compile: `g++ -Iinclude -pthread src/cannons_matmul_threads.cpp src/init_matrices.cpp src/cannons_matmul_shift.cpp -o exec/thr`
+Compile: `g++ -Iinclude -pthread src/cannons_matmul_threads_opt.cpp src/init_matrices.cpp src/cannons_matmul_shift.cpp -o exec/thr`
 Execute: `./exec/thr <matrix_size>`
 
 ### MPI

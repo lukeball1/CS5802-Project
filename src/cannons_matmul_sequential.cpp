@@ -26,12 +26,14 @@ int main(int argc, char **argv) {
     }
   }
   
-  for (int i = 0; i < N; i++) {
-    for (int j = 0; j < N; j++) {
-      std::cout << C[i*N+j] << ' ';
-    }
-    std::cout << std::endl;
-  }
+  // for (int i = 0; i < N; i++) {
+  //   for (int j = 0; j < N; j++) {
+  //     std::cout << C[i*N+j] << ' ';
+  //   }
+  //   std::cout << std::endl;
+  // }
+
+  cout << N*N << endl;
 
   return 0;
 }

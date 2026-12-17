@@ -57,13 +57,16 @@ int main(int argc, char* argv[])
         tileSize
     );
 
-    std::cout << "Multiplication complete.\n";
-    std::cout << "C[0][0] = " << C[0] << '\n';
-    std::cout << "C_global[0][0] = " << C_global[0] << '\n';
-    if (C[0] == C_global[0])
-        std::cout << "Results match.\n";
-    else
-        std::cout << "Results do not match.\n";
+    std::cout << C.size() << std::endl;
+    std::cout << C_global.size() << std::endl;
+
+    // std::cout << "Multiplication complete.\n";
+    // std::cout << "C[0][0] = " << C[0] << '\n';
+    // std::cout << "C_global[0][0] = " << C_global[0] << '\n';
+    // if (C[0] == C_global[0])
+    //     std::cout << "Results match.\n";
+    // else
+    //     std::cout << "Results do not match.\n";
 
     return 0;
 }

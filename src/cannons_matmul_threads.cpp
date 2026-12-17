@@ -32,8 +32,8 @@ int main(int argc, char **argv) {
 
   initialShift(A, B, N);
   
-  print_matrix("A", A, N);
-  print_matrix("B", B, N);
+  // print_matrix("A", A, N);
+  // print_matrix("B", B, N);
 
   for (int step = 0; step < N; step++) {
     thread *threads = new thread[N*N];
@@ -46,7 +46,8 @@ int main(int argc, char **argv) {
     shiftValues(A, B, N);
   }
 
-  print_matrix("C", C, N);
+  // print_matrix("C", C, N);
+  cout << C.size() << endl;
 
   return 0;
 }

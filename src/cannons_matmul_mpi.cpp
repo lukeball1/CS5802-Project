@@ -134,19 +134,21 @@ int main(int argc, char **argv)
         for (int k = 0; k < N; k++) sum += A[i * N + k] * B[k * N + j];
         if (sum != C[i * N + j]) errors++;
       }
-    if (N <= 8) {
-      print_matrix("A", A, N);
-      print_matrix("B", B, N);
-      print_matrix("C", C, N);
-    }
-    printf("n=%d: %s\n", n, errors ? "WRONG result" : "result verified");
+    // if (N <= 8) {
+    //   print_matrix("A", A, N);
+    //   print_matrix("B", B, N);
+    //   print_matrix("C", C, N);
+    // }
+    // printf("n=%d: %s\n", n, errors ? "WRONG result" : "result verified");
     // free(A); free(B); free(C);
+    cout << C.size() << endl;
   }
 
   MPI_Barrier(grid);
   MPI_Comm_free(&grid);
 
   MPI_Finalize();
+
 
   /*
   // PE(i , j)
